@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Miso-Butter Midnight Ramen: One Pack, One Seriously Upgraded Bowl.
+"""Miso-Butter Midnight Ramen -- one pack, seriously upgraded.
 
-Running this program prints the complete upgraded instant-noodle recipe
-and writes it to /output/entry.txt, the text the make.fun judge compares
-pairwise. Standard library only; deterministic.
+Writes the competition entry (a single upgraded instant-noodle recipe)
+to /output/entry.txt. Deterministic, standard library only.
 """
 
 import os
+import sys
 
-RECIPE = """MISO-BUTTER MIDNIGHT RAMEN - ONE PACK, UPGRADED
+ENTRY = """\
+MISO-BUTTER MIDNIGHT RAMEN - ONE PACK, UPGRADED
 
 BROTH: 1 tbsp miso, 15 g butter, 1 tsp sesame oil, 1 tsp rice vinegar, 1/2 tsp chilli flakes.
 PROTEIN: 60 g chicken thigh, thin-sliced, in 1 tsp soy + 1/2 tsp cornstarch, 5 min.
@@ -25,24 +26,37 @@ TOPPINGS: 1 tbsp garlic-chilli oil, 1 tsp sesame, 1 tsp crushed peanuts.
 VARIATIONS: (1) Tofu: 60 g pan-fried tofu + lime. (2) Gochujang: 1 tbsp gochujang + 1 tsp honey, sweet-spicy.
 TIPS: (1) Miso off the boil, or it turns gritty. (2) Rest 30 sec so noodles firm up, never soggy. (3) Vinegar last keeps broth bright, not flat."""
 
-OUTPUT_PATH = "/output/entry.txt"
+MIN_CHARS = 1
+MAX_CHARS = 1000
 
 
-def main() -> None:
-    """Print the recipe and write it to /output/entry.txt."""
-    text = RECIPE.strip()
-    if not 1 <= len(text) <= 1000:
-        raise ValueError(f"entry must be 1-1000 characters, got {len(text)}")
-    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
-    with open(OUTPUT_PATH, "w", encoding="utf-8") as handle:
-        handle.write(text)
-    with open(OUTPUT_PATH, encoding="utf-8") as handle:
-        written = handle.read()
+def main() -> int:
+    text = ENTRY
+    if not (MIN_CHARS <= len(text) <= MAX_CHARS):
+        print(
+            f"entry is {len(text)} characters, outside the 1-1000 gate",
+            file=sys.stderr,
+        )
+        return 1
+    if not text.strip():
+        print("entry is only whitespace", file=sys.stderr)
+        return 1
+
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, "entry.txt")
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+
+    with open(path, "r", encoding="utf-8") as f:
+        written = f.read()
     if written != text:
-        raise ValueError("entry.txt did not round-trip cleanly")
-    print(text)
-    print(f"\nWrote {len(text)} characters to {OUTPUT_PATH} (verified)")
+        print("read-back verification failed: written file differs", file=sys.stderr)
+        return 1
+
+    print(f"wrote {path} ({len(text)} characters)")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
